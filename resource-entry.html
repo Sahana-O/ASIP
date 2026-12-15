@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resource Entry Form (proj/TS5973)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.14);
+      --success: #34d399;
+      --badge: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    h1 {
+      font-size: 1.15rem;
+      font-weight: 600;
+    }
+
+    h2 {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .sim-badge {
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid var(--badge);
+      color: var(--badge);
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    label {
+      font-size: 0.85rem;
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .req {
+      color: var(--danger);
+      margin-left: 2px;
+    }
+
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      transition: border-color 0.15s;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    input.invalid,
+    select.invalid,
+    textarea.invalid {
+      border-color: var(--danger);
+      background: var(--danger-soft);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 68px;
+    }
+
+    .error-msg {
+      color: var(--danger);
+      font-size: 0.78rem;
+      display: none;
+    }
+
+    .error-msg.visible {
+      display: block;
+    }
+
+    .custom-type-row {
+      display: none;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .custom-type-row.visible {
+      display: flex;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    button {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      padding: 11px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.92rem;
+    }
+
+    button:active {
+      opacity: 0.85;
+    }
+
+    .btn-primary {
+      flex: 1;
+    }
+
+    .btn-secondary {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-small {
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+
+    .toast {
+      background: rgba(52, 211, 153, 0.15);
+      border: 1px solid var(--success);
+      color: var(--success);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      display: none;
+    }
+
+    .toast.visible {
+      display: block;
+    }
+
+    /* Saved Resource Cards */
+    .resource-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .resource-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-weight: 600;
+      font-size: 0.98rem;
+    }
+
+    .type-pill {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .card-meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .card-meta strong {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .card-actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Resource Entry Form -->
+    <form class="panel" id="resourceForm" novalidate>
+      <div class="header-row">
+        <h1 id="formTitle">Add Youth Resource</h1>
+        <span class="sim-badge">SIMULATED DATA</span>
+      </div>
+
+      <input type="hidden" id="editId" value="" />
+
+      <!-- 1. Resource Name -->
+      <div class="field-group">
+        <label for="resName">Resource Name <span class="req">*</span></label>
+        <input
+          type="text"
+          id="resName"
+          placeholder="e.g., Koramangala Youth Skill Hub"
+        />
+        <span class="error-msg" id="err-resName">Please enter the resource name (at least 3 characters).</span>
+      </div>
+
+      <!-- 2. Resource Type (with extensible custom option) -->
+      <div class="field-group">
+        <label for="resType">Resource Type <span class="req">*</span></label>
+        <select id="resType">
+          <option value="">-- Select a resource type --</option>
+          <option value="Skill Training">Skill Training</option>
+          <option value="Career Counseling">Career Counseling</option>
+          <option value="Health & Wellness">Health & Wellness</option>
+          <option value="Study & Wi-Fi Space">Study & Wi-Fi Space</option>
+          <option value="Financial Aid & Scholarships">Financial Aid & Scholarships</option>
+          <option value="__custom__">+ Add new resource type...</option>
+        </select>
+
+        <div class="custom-type-row" id="customTypeRow">
+          <input
+            type="text"
+            id="customTypeInput"
+            placeholder="Enter new type (e.g., Legal Aid)"
+          />
+          <button type="button" id="addTypeBtn" class="btn-secondary">Add</button>
+        </div>
+        <span class="error-msg" id="err-resType">Please select or add a resource type.</span>
+      </div>
+
+      <!-- 3. Location -->
+      <div class="field-group">
+        <label for="resLocation">Location / Address <span class="req">*</span></label>
+        <input
+          type="text"
+          id="resLocation"
+          placeholder="e.g., Sector 4, Main Road (2.4 km from centre)"
+        />
+        <span class="error-msg" id="err-resLocation">Please enter a valid location or landmark.</span>
+      </div>
+
+      <!-- 4. Contact -->
+      <div class="field-group">
+        <label for="resContact">Contact (Phone or Email) <span class="req">*</span></label>
+        <input
+          type="text"
+          id="resContact"
+          placeholder="e.g., 9876543210 or help@youthhub.org"
+        />
+        <span class="error-msg" id="err-resContact">Enter a valid 10-digit phone number or email address.</span>
+      </div>
+
+      <!-- 5. What it offers young people -->
+      <div class="field-group">
+        <label for="resOffers">What It Offers Young People <span class="req">*</span></label>
+        <textarea
+          id="resOffers"
+          placeholder="e.g., Free coding workshops, resume reviews, and mock interviews"
+        ></textarea>
+        <span class="error-msg" id="err-resOffers">Describe what services or support this resource provides.</span>
+      </div>
+
+      <!-- 6. Who it serves -->
+      <div class="field-group">
+        <label for="resServes">Who It Serves <span class="req">*</span></label>
+        <input
+          type="text"
+          id="resServes"
+          placeholder="e.g., Students & job seekers aged 16–24"
+        />
+        <span class="error-msg" id="err-resServes">Specify the target youth group or eligibility.</span>
+      </div>
+
+      <div class="toast" id="statusToast">Resource saved locally!</div>
+
+      <div class="btn-row">
+        <button type="submit" class="btn-primary" id="submitBtn">Save Resource</button>
+        <button type="button" class="btn-secondary" id="cancelEditBtn" style="display: none;">Cancel</button>
+      </div>
+    </form>
+
+    <!-- Saved Resources List (for viewing & editing) -->
+    <div class="panel">
+      <div class="header-row">
+        <h2>Saved Resources (<span id="resourceCount">0</span>)</h2>
+        <button type="button" id="resetDemoBtn" class="btn-secondary btn-small">Reset Demo</button>
+      </div>
+      <div class="resource-list" id="resourceList"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "asip_simulated_resources_v1";
+    const TYPES_KEY = "asip_resource_types_v1";
+
+    const DEFAULT_TYPES = [
+      "Skill Training",
+      "Career Counseling",
+      "Health & Wellness",
+      "Study & Wi-Fi Space",
+      "Financial Aid & Scholarships"
+    ];
+
+    const SIMULATED_RESOURCES = [
+      {
+        id: "res-101",
+        name: "Central Youth Digital Lab",
+        type: "Skill Training",
+        location: "Sector 4 Community Block (Simulated)",
+        contact: "9845012345",
+        offers: "Free laptop access, basic programming classes, and digital literacy mentorship.",
+        serves: "Youth and college students aged 17–25"
+      },
+      {
+        id: "res-102",
+        name: "Namma Career & Guidance Desk",
+        type: "Career Counseling",
+        location: "East Sector Transit Hub (Simulated)",
+        contact: "guidance@nammayouth.org",
+        offers: "1-on-1 career counseling, CV building, and local apprenticeship placements.",
+        serves: "First-time job seekers aged 18–24"
+      }
+    ];
+
+    // Elements
+    const form = document.getElementById("resourceForm");
+    const formTitle = document.getElementById("formTitle");
+    const editIdInput = document.getElementById("editId");
+    const resName = document.getElementById("resName");
+    const resType = document.getElementById("resType");
+    const customTypeRow = document.getElementById("customTypeRow");
+    const customTypeInput = document.getElementById("customTypeInput");
+    const addTypeBtn = document.getElementById("addTypeBtn");
+    const resLocation = document.getElementById("resLocation");
+    const resContact = document.getElementById("resContact");
+    const resOffers = document.getElementById("resOffers");
+    const resServes = document.getElementById("resServes");
+    const submitBtn = document.getElementById("submitBtn");
+    const cancelEditBtn = document.getElementById("cancelEditBtn");
+    const statusToast = document.getElementById("statusToast");
+    const resourceList = document.getElementById("resourceList");
+    const resourceCount = document.getElementById("resourceCount");
+    const resetDemoBtn = document.getElementById("resetDemoBtn");
+
+    // Load or initialize data
+    let resourceTypes = JSON.parse(localStorage.getItem(TYPES_KEY)) || [...DEFAULT_TYPES];
+    let resources = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [...SIMULATED_RESOURCES];
+
+    function saveToStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(resources));
+      localStorage.setItem(TYPES_KEY, JSON.stringify(resourceTypes));
+    }
+
+    function renderTypeOptions(selectedValue = "") {
+      resType.innerHTML = `<option value="">-- Select a resource type --</option>`;
+      resourceTypes.forEach((t) => {
+        const opt = document.createElement("option");
+        opt.value = t;
+        opt.textContent = t;
+        if (t === selectedValue) opt.selected = true;
+        resType.appendChild(opt);
+      });
+      const customOpt = document.createElement("option");
+      customOpt.value = "__custom__";
+      customOpt.textContent = "+ Add new resource type...";
+      resType.appendChild(customOpt);
+    }
+
+    // Handle extending the resource type list
+    resType.addEventListener("change", () => {
+      if (resType.value === "__custom__") {
+        customTypeRow.classList.add("visible");
+        customTypeInput.focus();
+      } else {
+        customTypeRow.classList.remove("visible");
+      }
+      clearFieldError(resType, "err-resType");
+    });
+
+    addTypeBtn.addEventListener("click", () => {
+      const newType = customTypeInput.value.trim();
+      if (newType.length < 2) {
+        showFieldError(resType, "err-resType", "New type name must be at least 2 characters.");
+        return;
+      }
+      if (!resourceTypes.some((t) => t.toLowerCase() === newType.toLowerCase())) {
+        resourceTypes.push(newType);
+        saveToStorage();
+      }
+      renderTypeOptions(newType);
+      customTypeInput.value = "";
+      customTypeRow.classList.remove("visible");
+      clearFieldError(resType, "err-resType");
+    });
+
+    // Validation helpers
+    function showFieldError(el, errId, customMsg = null) {
+      el.classList.add("invalid");
+      const errEl = document.getElementById(errId);
+      if (customMsg) errEl.textContent = customMsg;
+      errEl.classList.add("visible");
+    }
+
+    function clearFieldError(el, errId) {
+      el.classList.remove("invalid");
+      document.getElementById(errId).classList.remove("visible");
+    }
+
+    function isValidContact(val) {
+      const phoneRegex = /^[+]?[\d\s-]{10,15}$/;
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      return phoneRegex.test(val) || emailRegex.test(val);
+    }
+
+    function validateForm() {
+      let valid = true;
+
+      if (resName.value.trim().length < 3) {
+        showFieldError(resName, "err-resName");
+        valid = false;
+      } else {
+        clearFieldError(resName, "err-resName");
+      }
+
+      if (!resType.value || resType.value === "__custom__") {
+        showFieldError(resType, "err-resType", "Please select or add a resource type.");
+        valid = false;
+      } else {
+        clearFieldError(resType, "err-resType");
+      }
+
+      if (resLocation.value.trim().length < 3) {
+        showFieldError(resLocation, "err-resLocation");
+        valid = false;
+      } else {
+        clearFieldError(resLocation, "err-resLocation");
+      }
+
+      if (!isValidContact(resContact.value.trim())) {
+        showFieldError(resContact, "err-resContact");
+        valid = false;
+      } else {
+        clearFieldError(resContact, "err-resContact");
+      }
+
+      if (resOffers.value.trim().length < 5) {
+        showFieldError(resOffers, "err-resOffers");
+        valid = false;
+      } else {
+        clearFieldError(resOffers, "err-resOffers");
+      }
+
+      if (resServes.value.trim().length < 3) {
+        showFieldError(resServes, "err-resServes");
+        valid = false;
+      } else {
+        clearFieldError(resServes, "err-resServes");
+      }
+
+      return valid;
+    }
+
+    // Clear error live on input
+    [
+      [resName, "err-resName"],
+      [resLocation, "err-resLocation"],
+      [resContact, "err-resContact"],
+      [resOffers, "err-resOffers"],
+      [resServes, "err-resServes"]
+    ].forEach(([inputEl, errId]) => {
+      inputEl.addEventListener("input", () => clearFieldError(inputEl, errId));
+    });
+
+    function showToast(msg) {
+      statusToast.textContent = msg;
+      statusToast.classList.add("visible");
+      setTimeout(() => statusToast.classList.remove("visible"), 2800);
+    }
+
+    function resetFormState() {
+      form.reset();
+      editIdInput.value = "";
+      formTitle.textContent = "Add Youth Resource";
+      submitBtn.textContent = "Save Resource";
+      cancelEditBtn.style.display = "none";
+      customTypeRow.classList.remove("visible");
+      document.querySelectorAll(".invalid").forEach((el) => el.classList.remove("invalid"));
+      document.querySelectorAll(".error-msg").forEach((el) => el.classList.remove("visible"));
+    }
+
+    cancelEditBtn.addEventListener("click", resetFormState);
+
+    // Submit Add / Edit
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!validateForm()) return;
+
+      const entry = {
+        id: editIdInput.value || `res-${Date.now()}`,
+        name: resName.value.trim(),
+        type: resType.value,
+        location: resLocation.value.trim(),
+        contact: resContact.value.trim(),
+        offers: resOffers.value.trim(),
+        serves: resServes.value.trim()
+      };
+
+      if (editIdInput.value) {
+        const idx = resources.findIndex((r) => r.id === editIdInput.value);
+        if (idx !== -1) resources[idx] = entry;
+        showToast("Resource updated and saved offline!");
+      } else {
+        resources.unshift(entry);
+        showToast("New resource added and saved offline!");
+      }
+
+      saveToStorage();
+      resetFormState();
+      renderResources();
+    });
+
+    // Load resource into form for editing
+    window.editResource = function (id) {
+      const item = resources.find((r) => r.id === id);
+      if (!item) return;
+
+      if (!resourceTypes.includes(item.type)) {
+        resourceTypes.push(item.type);
+        renderTypeOptions(item.type);
+      }
+
+      editIdInput.value = item.id;
+      resName.value = item.name;
+      resType.value = item.type;
+      resLocation.value = item.location;
+      resContact.value = item.contact;
+      resOffers.value = item.offers;
+      resServes.value = item.serves;
+
+      formTitle.textContent = "Edit Youth Resource";
+      submitBtn.textContent = "Update Resource";
+      cancelEditBtn.style.display = "inline-block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    function renderResources() {
+      resourceCount.textContent = resources.length;
+      resourceList.innerHTML = "";
+
+      resources.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "resource-card";
+        card.innerHTML = `
+          <div class="card-top">
+            <span class="card-title">${escapeHtml(item.name)}</span>
+            <span class="type-pill">${escapeHtml(item.type)}</span>
+          </div>
+          <div class="card-meta"><strong>Location:</strong> ${escapeHtml(item.location)}</div>
+          <div class="card-meta"><strong>Contact:</strong> ${escapeHtml(item.contact)}</div>
+          <div class="card-meta"><strong>Offers:</strong> ${escapeHtml(item.offers)}</div>
+          <div class="card-meta"><strong>Serves:</strong> ${escapeHtml(item.serves)}</div>
+          <div class="card-actions">
+            <button type="button" class="btn-secondary btn-small" onclick="editResource('${item.id}')">
+              Edit Entry
+            </button>
+          </div>
+        `;
+        resourceList.appendChild(card);
+      });
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement("div");
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    resetDemoBtn.addEventListener("click", () => {
+      resources = [...SIMULATED_RESOURCES];
+      resourceTypes = [...DEFAULT_TYPES];
+      saveToStorage();
+      renderTypeOptions();
+      resetFormState();
+      renderResources();
+      showToast("Simulated demo data restored.");
+    });
+
+    // Init
+    renderTypeOptions();
+    renderResources();
+  </script>
+</body>
+</html>
