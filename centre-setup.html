@@ -32,7 +32,6 @@
       justify-content: center;
     }
 
-    /* Single-column phone-friendly layout */
     .phone-shell {
       width: 100%;
       max-width: 460px;
@@ -86,7 +85,6 @@
       gap: 8px;
     }
 
-    /* Mobile-friendly 44px+ touch targets and 16px font (prevents iOS/Android zoom) */
     input[type="text"] {
       flex: 1;
       min-height: 44px;
@@ -186,7 +184,6 @@
       color: var(--accent);
     }
 
-    /* Simulated Schematic Map */
     .map-wrapper {
       position: relative;
       width: 100%;
@@ -238,30 +235,29 @@
 </head>
 <body>
   <main class="phone-shell">
-    <!-- Setup & Radius Control Panel -->
     <section class="panel" aria-label="Centre Setup Controls">
       <div class="top-header">
         <h1>Centre Setup & Radius</h1>
         <span class="phone-pill">MOBILE READY</span>
       </div>
 
-      <!-- 1. Set or Edit Location -->
+      <!-- 1. Enter or Edit Location (moves centre & boundary on map) -->
       <div>
-        <label for="locationInput">Centre Location (Type/edit name or tap map)</label>
+        <label for="locationInput">Centre Location (Enter/edit name or tap map)</label>
         <div class="input-row">
           <input
             type="text"
             id="locationInput"
             value="Central Hub (Sector 4)"
-            placeholder="Enter locality or zone..."
+            placeholder="Enter locality, landmark, or coordinates..."
           />
           <button type="button" id="applyLocationBtn">Set</button>
         </div>
       </div>
 
-      <!-- 2. One-Tap Zone Presets -->
+      <!-- 2. Choose Preset Zone -->
       <div>
-        <label>Quick Zone Selection</label>
+        <label>Choose Zone Preset</label>
         <div class="presets">
           <button type="button" class="preset-btn" data-name="North Zone" data-x="150" data-y="85">North</button>
           <button type="button" class="preset-btn active" data-name="Central Hub" data-x="150" data-y="150">Central</button>
@@ -270,7 +266,7 @@
         </div>
       </div>
 
-      <!-- 3. 8–10 km Radius Slider -->
+      <!-- 3. Select Radius (8–10 km) -->
       <div>
         <div class="slider-header">
           <label for="radiusSlider">Coverage Radius (8–10 km)</label>
@@ -284,13 +280,13 @@
         </div>
       </div>
 
-      <!-- Live Feedback Explaining Map Sync -->
+      <!-- Live State Change Output -->
       <div class="live-log" id="liveLog">
-        Map synced to <strong>Central Hub (Sector 4)</strong> at Grid (150, 150) with a <strong>9.0 km</strong> coverage boundary.
+        Centre: <strong>Central Hub (Sector 4)</strong> • Pin: (150, 150) • Boundary: <strong>9.0 km</strong> (r=72px)
       </div>
     </section>
 
-    <!-- Simulated Schematic Map View -->
+    <!-- Simulated Schematic Map -->
     <section class="map-wrapper" aria-label="Simulated Coverage Map">
       <div class="sim-badge">SIMULATED SCHEMATIC MAP</div>
 
@@ -301,28 +297,38 @@
           </pattern>
         </defs>
         <rect width="300" height="300" fill="url(#grid)" />
-
-        <!-- Simulated Roads -->
         <line x1="0" y1="150" x2="300" y2="150" stroke="#334155" stroke-width="3" />
         <line x1="150" y1="0" x2="150" y2="300" stroke="#334155" stroke-width="3" />
 
-        <!-- Coverage Boundary Circle -->
+        <!-- Previous Centre Ghost Marker (shows movement when edited) -->
+        <circle
+          id="prevBoundary"
+          cx="150"
+          cy="150"
+          r="72"
+          fill="none"
+          stroke="#475569"
+          stroke-width="1"
+          stroke-dasharray="2 4"
+          opacity="0"
+        />
+
+        <!-- Active Coverage Boundary Circle -->
         <circle
           id="coverageCircle"
           cx="150"
           cy="150"
           r="72"
-          fill="rgba(56, 189, 248, 0.18)"
+          fill="rgba(56, 189, 248, 0.2)"
           stroke="#38bdf8"
           stroke-width="2"
           stroke-dasharray="5 3"
         />
 
-        <!-- Centre Pin -->
+        <!-- Active Centre Marker -->
         <circle id="centreOuter" cx="150" cy="150" r="10" fill="rgba(56, 189, 248, 0.35)" />
         <circle id="centrePin" cx="150" cy="150" r="5.5" fill="#38bdf8" stroke="#ffffff" stroke-width="1.5" />
 
-        <!-- Dynamic Map Label -->
         <text
           id="mapLabel"
           x="150"
@@ -337,7 +343,7 @@
       </svg>
 
       <div class="map-hint">
-        <span id="coordText">Grid: (150, 150)</span>
+        <span id="coordText">Centre: (150, 150)</span>
         <span>Tap or drag on map</span>
       </div>
     </section>
@@ -350,6 +356,7 @@
     const radiusBadge = document.getElementById("radiusBadge");
     const liveLog = document.getElementById("liveLog");
     const simMap = document.getElementById("simMap");
+    const prevBoundary = document.getElementById("prevBoundary");
     const coverageCircle = document.getElementById("coverageCircle");
     const centreOuter = document.getElementById("centreOuter");
     const centrePin = document.getElementById("centrePin");
@@ -372,8 +379,41 @@
       radiusKm: 9.0
     };
 
-    function renderMap(reason = "Map synced") {
+    // Deterministic simulated geocoder so ANY typed/edited location moves the centre & boundary on the map
+    function resolveCoordinatesFromText(text) {
+      const lower = text.toLowerCase();
+      for (const [key, pos] of Object.entries(ZONES)) {
+        if (lower.includes(key)) return { ...pos };
+      }
+      // Parse explicit "(x, y)" if entered
+      const coordMatch = text.match(/(\d{2,3})\s*,\s*(\d{2,3})/);
+      if (coordMatch) {
+        return {
+          x: Math.max(40, Math.min(260, Number(coordMatch[1]))),
+          y: Math.max(40, Math.min(260, Number(coordMatch[2])))
+        };
+      }
+      // Hash any custom locality string to a deterministic grid coordinate (55..245)
+      let hash = 0;
+      for (let i = 0; i < lower.length; i++) {
+        hash = (hash * 31 + lower.charCodeAt(i)) >>> 0;
+      }
+      return {
+        x: 55 + (hash % 190),
+        y: 55 + ((hash >> 8) % 190)
+      };
+    }
+
+    function updateMapAndBoundary(actionLabel, prevState = null) {
       const rPx = state.radiusKm * KM_SCALE;
+
+      if (prevState && (prevState.x !== state.x || prevState.y !== state.y || prevState.radiusKm !== state.radiusKm)) {
+        prevBoundary.setAttribute("cx", prevState.x);
+        prevBoundary.setAttribute("cy", prevState.y);
+        prevBoundary.setAttribute("r", prevState.radiusKm * KM_SCALE);
+        prevBoundary.setAttribute("opacity", "0.85");
+      }
+
       coverageCircle.setAttribute("cx", state.x);
       coverageCircle.setAttribute("cy", state.y);
       coverageCircle.setAttribute("r", rPx);
@@ -389,73 +429,77 @@
       mapLabel.textContent = `${state.name} (${state.radiusKm.toFixed(1)} km)`;
 
       radiusBadge.textContent = `${state.radiusKm.toFixed(1)} km`;
-      coordText.textContent = `Grid: (${Math.round(state.x)}, ${Math.round(state.y)})`;
-      liveLog.innerHTML = `${reason}: <strong>${state.name}</strong> at Grid (${Math.round(state.x)}, ${Math.round(state.y)}) • Radius: <strong>${state.radiusKm.toFixed(1)} km</strong>`;
+      coordText.textContent = `Centre: (${Math.round(state.x)}, ${Math.round(state.y)})`;
+
+      const shiftNote = prevState
+        ? `Moved from (${Math.round(prevState.x)}, ${Math.round(prevState.y)}) → (${Math.round(state.x)}, ${Math.round(state.y)})`
+        : `Pin at (${Math.round(state.x)}, ${Math.round(state.y)})`;
+
+      liveLog.innerHTML = `<strong>${actionLabel}:</strong> ${state.name} • ${shiftNote} • Boundary: <strong>${state.radiusKm.toFixed(1)} km</strong>`;
     }
 
-    // 1. Typing or editing location updates the map pin & label immediately
-    function handleLocationEdit() {
+    // 1. Entering or editing location text moves centre pin & coverage boundary
+    function applyEnteredLocation() {
       const text = locationInput.value.trim();
       if (!text) return;
+      const prev = { ...state };
+      const coords = resolveCoordinatesFromText(text);
       state.name = text;
-
-      const lower = text.toLowerCase();
-      for (const [key, pos] of Object.entries(ZONES)) {
-        if (lower.includes(key)) {
-          state.x = pos.x;
-          state.y = pos.y;
-          break;
-        }
-      }
-      renderMap("Location edited");
+      state.x = coords.x;
+      state.y = coords.y;
+      presetBtns.forEach((b) => b.classList.remove("active"));
+      updateMapAndBoundary("Location Edited", prev);
     }
 
-    applyLocationBtn.addEventListener("click", handleLocationEdit);
-    locationInput.addEventListener("input", handleLocationEdit);
+    applyLocationBtn.addEventListener("click", applyEnteredLocation);
+    locationInput.addEventListener("change", applyEnteredLocation);
 
-    // 2. Preset zone buttons
+    // 2. Choosing a preset zone
     presetBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
+        const prev = { ...state };
         presetBtns.forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         state.name = btn.dataset.name;
         state.x = Number(btn.dataset.x);
         state.y = Number(btn.dataset.y);
         locationInput.value = state.name;
-        renderMap("Preset selected");
+        updateMapAndBoundary("Zone Selected", prev);
       });
     });
 
-    // 3. Radius slider (8–10 km)
+    // 3. Adjusting 8–10 km radius
     radiusSlider.addEventListener("input", (e) => {
+      const prev = { ...state };
       state.radiusKm = parseFloat(e.target.value);
-      renderMap("Radius updated");
+      updateMapAndBoundary("Radius Adjusted", prev);
     });
 
-    // 4. Touch & pointer tap/drag on simulated map
-    function movePinFromEvent(e) {
+    // 4. Choosing a point directly on the simulated map (tap or drag)
+    function selectMapPoint(e) {
+      const prev = { ...state };
       const rect = simMap.getBoundingClientRect();
       presetBtns.forEach((b) => b.classList.remove("active"));
       state.x = Math.max(15, Math.min(285, (e.clientX - rect.left) * (300 / rect.width)));
       state.y = Math.max(15, Math.min(285, (e.clientY - rect.top) * (300 / rect.height)));
-      state.name = `Pinned Location (${Math.round(state.x)}, ${Math.round(state.y)})`;
+      state.name = `Map Point (${Math.round(state.x)}, ${Math.round(state.y)})`;
       locationInput.value = state.name;
-      renderMap("Map point selected");
+      updateMapAndBoundary("Map Point Chosen", prev);
     }
 
     let dragging = false;
     simMap.addEventListener("pointerdown", (e) => {
       dragging = true;
-      movePinFromEvent(e);
+      selectMapPoint(e);
     });
     simMap.addEventListener("pointermove", (e) => {
-      if (dragging) movePinFromEvent(e);
+      if (dragging) selectMapPoint(e);
     });
     window.addEventListener("pointerup", () => {
       dragging = false;
     });
 
-    renderMap();
+    updateMapAndBoundary("Initial Centre");
   </script>
 </body>
 </html>
