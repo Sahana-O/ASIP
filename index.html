@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Centre Setup & Radius Controls (proj/TS5968)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.2);
+      --badge: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    h1 {
+      font-size: 1.15rem;
+      font-weight: 600;
+    }
+
+    label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+
+    button {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    button:active {
+      opacity: 0.85;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .preset-btn {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .radius-badge {
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      height: 6px;
+      cursor: pointer;
+    }
+
+    .range-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* Simulated Map Container */
+    .map-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      touch-action: manipulation;
+    }
+
+    .sim-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid var(--badge);
+      color: var(--badge);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .map-hint {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    svg {
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- Setup Controls Panel -->
+    <div class="panel">
+      <h1>Centre Setup & Coverage Radius</h1>
+
+      <div>
+        <label for="locationInput">Centre Location (Enter name or tap map)</label>
+        <div class="input-row">
+          <input
+            type="text"
+            id="locationInput"
+            value="Central Hub (Sector 4)"
+            placeholder="Enter locality or landmark..."
+          />
+          <button id="updateBtn">Set</button>
+        </div>
+      </div>
+
+      <div>
+        <label>Quick Zone Presets</label>
+        <div class="presets">
+          <button class="preset-btn" data-name="North Zone" data-x="150" data-y="85">North</button>
+          <button class="preset-btn" data-name="Central Hub" data-x="150" data-y="150">Central</button>
+          <button class="preset-btn" data-name="East Sector" data-x="225" data-y="155">East</button>
+          <button class="preset-btn" data-name="South Terminal" data-x="145" data-y="220">South</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="slider-header">
+          <label for="radiusSlider">Coverage Radius (8–10 km)</label>
+          <span class="radius-badge" id="radiusValue">9.0 km</span>
+        </div>
+        <input type="range" id="radiusSlider" min="8" max="10" step="0.5" value="9" />
+        <div class="range-ticks">
+          <span>8 km</span>
+          <span>9 km</span>
+          <span>10 km</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Simulated / Schematic Map View -->
+    <div class="map-wrapper">
+      <div class="sim-badge">SIMULATED SCHEMATIC MAP</div>
+
+      <svg id="simMap" viewBox="0 0 300 300">
+        <!-- Schematic Grid & Arterial Roads -->
+        <defs>
+          <pattern id="grid" width="30" height="30" patternUnits="userSpaceOnUse">
+            <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#1e293b" stroke-width="1" />
+          </pattern>
+        </defs>
+        <rect width="300" height="300" fill="url(#grid)" />
+
+        <!-- Simulated Roads -->
+        <line x1="0" y1="150" x2="300" y2="150" stroke="#334155" stroke-width="3" />
+        <line x1="150" y1="0" x2="150" y2="300" stroke="#334155" stroke-width="3" />
+        <line x1="30" y1="30" x2="270" y2="270" stroke="#1e293b" stroke-width="2" stroke-dasharray="6 4" />
+
+        <!-- Coverage Boundary Circle -->
+        <circle
+          id="coverageCircle"
+          cx="150"
+          cy="150"
+          r="72"
+          fill="rgba(56, 189, 248, 0.18)"
+          stroke="#38bdf8"
+          stroke-width="2"
+          stroke-dasharray="5 3"
+        />
+
+        <!-- Centre Marker Pin -->
+        <circle id="centreOuter" cx="150" cy="150" r="9" fill="rgba(56, 189, 248, 0.35)" />
+        <circle id="centrePin" cx="150" cy="150" r="5" fill="#38bdf8" stroke="#ffffff" stroke-width="1.5" />
+
+        <!-- Centre Label -->
+        <text
+          id="mapLabel"
+          x="150"
+          y="136"
+          text-anchor="middle"
+          fill="#f8fafc"
+          font-size="10"
+          font-weight="600"
+        >
+          Central Hub (9.0 km)
+        </text>
+      </svg>
+
+      <div class="map-hint">
+        <span id="coordText">Grid: (150, 150)</span>
+        <span>Tap map to move centre</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const locationInput = document.getElementById("locationInput");
+    const updateBtn = document.getElementById("updateBtn");
+    const radiusSlider = document.getElementById("radiusSlider");
+    const radiusValue = document.getElementById("radiusValue");
+    const simMap = document.getElementById("simMap");
+    const coverageCircle = document.getElementById("coverageCircle");
+    const centreOuter = document.getElementById("centreOuter");
+    const centrePin = document.getElementById("centrePin");
+    const mapLabel = document.getElementById("mapLabel");
+    const coordText = document.getElementById("coordText");
+    const presetBtns = document.querySelectorAll(".preset-btn");
+
+    // State
+    let state = {
+      name: "Central Hub (Sector 4)",
+      x: 150,
+      y: 150,
+      radiusKm: 9.0
+    };
+
+    // Scale: 1 km = 8 SVG units (so 8-10 km = 64-80 px radius)
+    const KM_TO_PX = 8;
+
+    function render() {
+      const rPx = state.radiusKm * KM_TO_PX;
+
+      coverageCircle.setAttribute("cx", state.x);
+      coverageCircle.setAttribute("cy", state.y);
+      coverageCircle.setAttribute("r", rPx);
+
+      centreOuter.setAttribute("cx", state.x);
+      centreOuter.setAttribute("cy", state.y);
+      centrePin.setAttribute("cx", state.x);
+      centrePin.setAttribute("cy", state.y);
+
+      // Keep label readable inside viewport bounds
+      const labelY = state.y < 30 ? state.y + 20 : state.y - 14;
+      mapLabel.setAttribute("x", state.x);
+      mapLabel.setAttribute("y", labelY);
+      mapLabel.textContent = `${state.name} (${state.radiusKm.toFixed(1)} km)`;
+
+      radiusValue.textContent = `${state.radiusKm.toFixed(1)} km`;
+      coordText.textContent = `Grid: (${Math.round(state.x)}, ${Math.round(state.y)})`;
+    }
+
+    // Update radius from slider
+    radiusSlider.addEventListener("input", (e) => {
+      state.radiusKm = parseFloat(e.target.value);
+      render();
+    });
+
+    // Update centre name from text input
+    updateBtn.addEventListener("click", () => {
+      const trimmed = locationInput.value.trim();
+      if (trimmed) {
+        state.name = trimmed;
+        render();
+      }
+    });
+
+    locationInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") updateBtn.click();
+    });
+
+    // Preset zone buttons
+    presetBtns.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.name = btn.dataset.name;
+        state.x = Number(btn.dataset.x);
+        state.y = Number(btn.dataset.y);
+        locationInput.value = state.name;
+        render();
+      });
+    });
+
+    // Tap/click anywhere on the simulated map to move centre
+    simMap.addEventListener("click", (e) => {
+      const rect = simMap.getBoundingClientRect();
+      const scaleX = 300 / rect.width;
+      const scaleY = 300 / rect.height;
+
+      state.x = Math.max(15, Math.min(285, (e.clientX - rect.left) * scaleX));
+      state.y = Math.max(15, Math.min(285, (e.clientY - rect.top) * scaleY));
+      state.name = `Custom Point (${Math.round(state.x)}, ${Math.round(state.y)})`;
+      locationInput.value = state.name;
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
